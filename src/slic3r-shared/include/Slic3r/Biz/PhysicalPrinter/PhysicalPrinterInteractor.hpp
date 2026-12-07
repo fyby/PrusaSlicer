@@ -95,6 +95,17 @@ public:
      */
     void select_default();
 
+    /**
+     * @brief Reads the Connect printer again and selects the materials loaded in it.
+     *
+     * Selects the printer when it is not selected. The result arrives asynchronously.
+     */
+    void reload_connect_printer(const std::string& uuid);
+
+    /// Selects the materials of the spools loaded in the Connect printer, see
+    /// Preset::PrinterPresetSelector::select_connect_materials().
+    void select_connect_materials(const std::string& printer_uuid);
+
     /// Persists the printer restored on the next start.
     void remember_used_printer(const std::string& uuid);
 
@@ -221,6 +232,8 @@ private:
     using ProjectContexts = Biz::ProjectScoped<ProjectContext>;
 
     Domain::Workbench& m_workbench;
+    /// Read only to tell a new, empty project from one with content.
+    ProjectInteractor& m_project_interactor;
     std::unique_ptr<ProjectContexts> m_project_contexts;
     Platform::IMainThreadDispatcher& m_dispatcher;
     Preset::PresetInteractor& m_preset_interactor;
@@ -245,6 +258,8 @@ private:
     Domain::SelectionId m_current_container_id{0};
 
     std::string m_selected_uuid;
+    /// Whether the spools of the selected local Connect printer were read in this run.
+    bool m_connect_materials_synced = false;
     bool m_explicit_selection{false};
     std::string m_last_used_uuid;
 

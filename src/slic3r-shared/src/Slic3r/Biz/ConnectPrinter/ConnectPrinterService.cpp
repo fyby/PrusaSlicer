@@ -1,5 +1,9 @@
 #include "Slic3r/Biz/ConnectPrinter/ConnectPrinterService.hpp"
 
+#include "Slic3r/Biz/ConnectPrinter/LocalConnect.hpp"
+
+#include <nlohmann/json.hpp>
+
 #include "Slic3r/Biz/Network/ServiceConfig.hpp"
 #include "Slic3r/Biz/UserAccount/UserAccountInteractor.hpp"
 
@@ -85,9 +89,24 @@ void ConnectPrinterService::fetch_printer_list(
             http->on_complete(
                 [this,
                  generation,
+                 access_token,
                  success_fn = std::move(success_fn)](std::string body, unsigned status)
                 {
                     SPDLOG_INFO("Connect printer list: HTTP {}, {} bytes", status, body.size());
+                    if (connect_local_active()) {
+                        // The spools the Materials module assigned, which the list does not carry.
+                        std::string error;
+                        if (std::optional<nlohmann::json> rows = fetch_local_tool_rows(
+                                Network::ServiceConfig::instance().connect_local_server_url(),
+                                access_token,
+                                error
+                            ))
+                        {
+                            body = merge_local_tool_materials(body, *rows);
+                        } else {
+                            SPDLOG_INFO("Connect Local: no spools from the Materials module: {}", error);
+                        }
+                    }
                     if (std::optional<std::vector<ConnectPrinter>> printers =
                             parse_connect_printer_list(body))
                     {
